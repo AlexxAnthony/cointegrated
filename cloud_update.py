@@ -9,6 +9,7 @@
 import json
 import sys
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import numpy as np
@@ -46,6 +47,11 @@ def download_prices():
     prices = prices[TICKERS].dropna(how="any")
     prices.index = pd.to_datetime(prices.index).tz_localize(None).normalize()
     prices.index.name = "date"
+    # Use completed trading days only: before 17:00 London time, today's price is still intraday.
+    now_uk = datetime.now(ZoneInfo("Europe/London"))
+    today = pd.Timestamp(now_uk.date())
+    if now_uk.hour < 17:
+        prices = prices[prices.index < today]
     return prices
 
 
